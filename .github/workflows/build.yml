@@ -1,0 +1,83 @@
+name: Desktop
+on:
+  push:
+    branches: [main, feature/tauri-iris]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            target: aarch64-apple-darwin
+          - os: macos-15
+            target: x86_64-apple-darwin
+          - os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev libfuse2 patchelf lsof procps xdg-utils xvfb
+      - run: rustup update stable --no-self-update && rustup default stable && rustup target add ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          key: ${{ matrix.target }}
+          cache-on-failure: true
+      - run: npm ci
+      - if: runner.os == 'Linux'
+        run: |
+          npx playwright install --with-deps chromium
+          npm test
+      - run: cargo test --manifest-path src-tauri/Cargo.toml --locked --release --target ${{ matrix.target }}
+      - run: bash scripts/package.sh ${{ matrix.target }}
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+      - name: Linux smoke test
+        if: runner.os == 'Linux'
+        run: |
+          cd dist
+          tar xzf PortHunter-linux-x86_64.tar.gz
+          test -x PortHunter.AppImage
+          xvfb-run -a bash -ec 'APPIMAGE_EXTRACT_AND_RUN=1 ./PortHunter.AppImage & pid=$!; sleep 8; kill -0 "$pid"; kill "$pid"'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: |
+            dist/*.zip
+            dist/*.deb
+            dist/*.tar.gz
+          if-no-files-found: error
+  release:
+    if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$GITHUB_REF_NAME" = "v$(jq -r .version src-tauri/tauri.conf.json)"
+          cd dist
+          sha256sum *.zip *.tar.gz *.deb > SHA256SUMS
+          test "$(wc -l < SHA256SUMS)" -eq 4
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Port Hunter $GITHUB_REF_NAME" --notes-file ../RELEASE.md *.zip *.tar.gz *.deb SHA256SUMS

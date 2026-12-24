@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Port Hunter</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="locale.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header>
+  <strong><img src="icon.png" alt="">Port Hunter</strong>
+  <label id="search"><span aria-hidden="true">⌕</span><input type="search" id="q" autocomplete="off" spellcheck="false"><kbd></kbd></label>
+  <button id="refresh">↻</button>
+  <button id="palette"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 9c0 7-8 1-6 7 2 6-12 5-12-4C3 1 21 1 21 9Z"/><circle cx="8" cy="10" r="1"/><circle cx="12" cy="7" r="1"/><circle cx="16" cy="8" r="1"/></svg></button>
+  <select id="lang"></select>
+  <div id="themes" hidden></div>
+</header>
+<main>
+  <section><h1 data-t="TCP-порты"></h1><b id="count"></b>
+    <label class="toggle"><span data-t="Каждые 4 с"></span><input type="checkbox" id="auto" checked></label>
+  </section>
+  <div id="notice" role="status" hidden></div>
+  <div id="workspace">
+    <article>
+      <nav><button data-t="Все"></button><button data-t="Локальные"></button><button data-t="Прочие"></button></nav>
+      <div class="grid headings"><span data-t="Порт"></span><span data-t="Процесс"></span><span>PID</span><span data-t="Адрес"></span></div>
+      <div id="rows" tabindex="0"></div>
+    </article>
+    <aside hidden>
+      <button id="close">×</button><h2 id="name"></h2><div id="port"></div>
+      <div id="pid"></div>
+      <div id="info">
+        <small data-t="Слушающие адреса TCP"></small><div id="addresses"></div>
+        <small data-t="Исполняемый файл"></small><button id="path"></button>
+        <details><summary data-t="Подробнее"></summary><div id="stats"></div></details>
+      </div>
+      <button id="stop" data-t="Завершить процесс…"></button>
+    </aside>
+  </div>
+</main>
+<dialog>
+  <h2 id="target"></h2><p data-t="SIGTERM затронет все соединения процесса. Возможна потеря несохранённых данных."></p>
+  <footer><button id="cancel" autofocus data-t="Отмена"></button><button id="confirm" data-t="Завершить"></button></footer>
+</dialog>
+</body></html>

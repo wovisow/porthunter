@@ -1,0 +1,8 @@
+{
+  "$schema":"https://schema.tauri.app/config/2",
+  "productName":"Port Hunter","version":"3.0.0","identifier":"io.github.wovisow.porthunter",
+  "build":{"frontendDist":"../ui"},
+  "app":{"withGlobalTauri":true,"windows":[{"title":"Port Hunter","width":980,"height":620,"minWidth":600,"minHeight":460}],
+    "security":{"csp":"default-src 'self'; connect-src ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-src 'none'"}},
+  "bundle":{"active":true,"icon":["icons/32x32.png","icons/128x128.png","icons/128x128@2x.png","icons/icon.icns"],"macOS":{"minimumSystemVersion":"11.0","signingIdentity":"-"},"linux":{"deb":{"depends":["libwebkit2gtk-4.1-0","libgtk-3-0","lsof","procps"]}}}
+}
