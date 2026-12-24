@@ -10,7 +10,7 @@ case "$target" in
     npm run tauri -- build --target "$target" --bundles app --ci -- --locked
     app="$bundle/macos/Port Hunter.app"
     codesign --verify --strict "$app"
-    lipo -verify_arch "$arch" "$app/Contents/MacOS/porthunter"
+    lipo "$app/Contents/MacOS/porthunter" -verify_arch "$arch"
     ditto -c -k --keepParent "$app" "dist/PortHunter-macOS-$arch.zip"
     ;;
   x86_64-unknown-linux-gnu)
