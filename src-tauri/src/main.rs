@@ -1,9 +1,7 @@
 use serde::{Deserialize, Serialize};
-use std::{
-    collections::BTreeSet,
-    process::Command,
-    time::{SystemTime, UNIX_EPOCH},
-};
+#[cfg(target_os = "macos")]
+use std::time::{SystemTime, UNIX_EPOCH};
+use std::{collections::BTreeSet, process::Command};
 
 #[derive(Clone, Debug, Serialize, Deserialize, Ord, PartialOrd, Eq, PartialEq)]
 struct Row {
@@ -294,6 +292,62 @@ mod tests {
             assert!(verify(&a, &[a.clone()], start).is_err())
         }
     }
+    // Only the explicitly spawned fixture listens. It exits by itself if the test fails.
+    #[test]
+    #[ignore]
+    fn fixture_listener() {
+        use std::io::Write;
+        let Ok(token) = std::env::var("PORT_HUNTER_TEST_FIXTURE") else {
+            return;
+        };
+        let socket = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        println!("fixture {} {}", token, socket.local_addr().unwrap().port());
+        std::io::stdout().flush().unwrap();
+        std::thread::sleep(std::time::Duration::from_secs(12));
+    }
+
+    #[test]
+    fn only_signal_spawned_fixture() {
+        use std::io::{BufRead, BufReader};
+        use std::os::unix::process::ExitStatusExt;
+        use std::process::Stdio;
+        let token = std::process::id().to_string();
+        let mut child = Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "tests::fixture_listener",
+                "--ignored",
+                "--nocapture",
+            ])
+            .env("PORT_HUNTER_TEST_FIXTURE", &token)
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let port: u16 = BufReader::new(child.stdout.take().unwrap())
+            .lines()
+            .map_while(Result::ok)
+            .find_map(|line| {
+                line.split_once(&format!("fixture {token} "))?
+                    .1
+                    .parse()
+                    .ok()
+            })
+            .unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(80));
+        let row = scan()
+            .unwrap()
+            .into_iter()
+            .find(|r| r.pid as u32 == child.id() && r.port == port && r.host == "127.0.0.1")
+            .unwrap();
+        assert!(same(&row));
+        let mut stale = row.clone();
+        stale.start = "0".into();
+        assert!(platform::signal(&stale).is_err());
+        assert!(child.try_wait().unwrap().is_none());
+        platform::signal(&row).unwrap();
+        assert_eq!(child.wait().unwrap().signal(), Some(libc::SIGTERM));
+    }
+
     #[test]
     fn live_read_only() {
         std::thread::sleep(std::time::Duration::from_millis(60));

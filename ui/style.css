@@ -56,14 +56,14 @@ aside{flex:0 0 34%;background:var(--panel);border-radius:22px;padding:21px;posit
 #close{position:absolute;top:15px;right:15px;background:var(--bg);color:var(--muted);border-radius:50%;height:28px;width:28px;line-height:22px}
 #port{font:700 37px ui-monospace,Menlo,monospace;color:var(--accent);letter-spacing:-2px;margin:4px 0}
 #pid{color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:11px}
-.copy,#path{display:flex;gap:10px;align-items:center;padding:6px 0;max-width:100%}
+.copy,#path{display:flex;gap:10px;align-items:center;padding:4px 0;max-width:100%}
 .copy:after,#path:not(:disabled):after{content:"⧉";font:18px system-ui;color:var(--accent)}
 #addresses .copy,#path{width:100%;justify-content:space-between}
 #path{text-align:left;overflow-wrap:anywhere}
 #path:not(:disabled):after{content:"↗"}
-small,summary{display:block;margin:11px 0 1px}
+small,summary{display:block;margin:8px 0 1px}
 summary{display:list-item}
-#stats{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
+#stats{padding-bottom:8px;display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
 #stop,#confirm,#cancel{color:var(--danger);border-radius:12px;background:#d9315317;padding:11px;font-weight:600}
 #stop{margin-top:auto;flex-shrink:0}
 #stop:before{content:"⊗ ";font-size:16px}

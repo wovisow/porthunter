@@ -61,3 +61,25 @@ test('Iris snapshots',async({page})=>{
   await page.locator('#rows button').nth(4).scrollIntoViewIfNeeded();
   await snap('compact');
 });
+
+test('reject unavailable and shared targets, clear replaced PID',async({page})=>{
+  await page.evaluate(()=>{data[0].start='0'; data.push({...data[1],pid:999})});
+  await page.click('#refresh');
+  await page.locator('#rows button').first().click();
+  await expect(page.locator('#stop')).toBeDisabled();
+  await page.locator('#rows button').nth(1).click();
+  await expect(page.locator('#stop')).toBeDisabled();
+  await page.locator('#rows button').nth(2).click();
+  await page.evaluate(()=>data[2].start='999');
+  await page.click('#refresh');
+  await expect(page.locator('aside')).toBeHidden();
+  expect(await page.evaluate(()=>calls.includes('stop'))).toBe(false);
+});
+test('escape and explicit cancellation never signal',async({page})=>{
+  await page.locator('#rows button').first().click();
+  await page.click('#stop');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('dialog')).toBeHidden();
+  await page.click('#stop'); await page.click('#cancel');
+  expect(await page.evaluate(()=>calls.includes('stop'))).toBe(false);
+});

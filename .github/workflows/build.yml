@@ -9,13 +9,14 @@ permissions:
   contents: read
 jobs:
   build:
+    if: "!startsWith(github.ref, 'refs/tags/')"
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15
+          - os: macos-latest
             target: aarch64-apple-darwin
-          - os: macos-15
+          - os: macos-15-intel
             target: x86_64-apple-darwin
           - os: ubuntu-22.04
             target: x86_64-unknown-linux-gnu
@@ -46,6 +47,18 @@ jobs:
       - run: bash scripts/package.sh ${{ matrix.target }}
         env:
           APPIMAGE_EXTRACT_AND_RUN: '1'
+      - name: macOS smoke test
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p unpacked
+          ditto -x -k dist/*.zip unpacked
+          app="unpacked/Port Hunter.app"
+          codesign --verify --deep --strict "$app"
+          "$app/Contents/MacOS/porthunter" &
+          pid=$!
+          sleep 6
+          kill -0 "$pid"
+          kill "$pid"
       - name: Linux smoke test
         if: runner.os == 'Linux'
         run: |
@@ -63,16 +76,27 @@ jobs:
           if-no-files-found: error
   release:
     if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
-    needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: read
     steps:
       - uses: actions/checkout@v4
+      - name: Find the successful main build of this exact commit
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha=$(git rev-parse HEAD)
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/runs?branch=main&event=push&status=success&head_sha=$sha" --jq '.workflow_runs[0].id // empty')
+          test -n "$run"
+          echo "run=$run" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.source.outputs.run }}
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |

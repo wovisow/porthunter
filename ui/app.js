@@ -85,6 +85,7 @@ function draw() {
 function choose(r) {
   if (stopping || dialog.open) return;
   selected = r;
+  notice();
   draw();
   $('#rows').focus({preventScroll:true});
   $('#rows .active')?.scrollIntoView({block:'nearest'});
